@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Flex Six — historial de Flex de 6 jugadores</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="glow"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">F6</div>
+    <div class="brand-txt">
+      <strong>Flex Six</strong>
+      <span>solo partidas Flex jugadas por al menos 5 del grupo</span>
+    </div>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-view="summary">Resumen</button>
+    <button class="tab" data-view="players">Jugadores</button>
+    <button class="tab" data-view="champs">Campeones</button>
+    <button class="tab" data-view="matchups">Enfrentamientos</button>
+    <button class="tab" data-view="matches">Partidas</button>
+  </nav>
+
+  <div class="top-actions">
+    <button class="btn ghost" id="btnDemo">Ver ejemplo</button>
+    <button class="btn" id="btnConfig">Conectar datos</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ SETUP ============ -->
+  <section class="card setup" id="setupPanel">
+    <div class="setup-head">
+      <div>
+        <h2>Cargar tus partidas reales</h2>
+        <p class="muted">
+          La página lee las partidas desde la API oficial de Riot. Necesitas una llave gratuita
+          de <a href="https://developer.riotgames.com" target="_blank" rel="noopener">developer.riotgames.com</a>.
+          La llave se guarda solo en tu navegador y caduca cada 24 horas.
+        </p>
+      </div>
+      <button class="icon-btn" id="btnCloseSetup" title="Cerrar">✕</button>
+    </div>
+
+    <div class="setup-grid">
+      <label class="field">
+        <span>Llave de Riot</span>
+        <input type="password" id="inpKey" placeholder="RGAPI-xxxxxxxx-xxxx-xxxx" autocomplete="off" spellcheck="false" />
+      </label>
+      <label class="field">
+        <span>Servidor del grupo</span>
+        <select id="inpPlatform">
+          <option value="la1">LAS (la1)</option>
+          <option value="la2">LAN (la2)</option>
+          <option value="br1">BR (br1)</option>
+          <option value="na1">NA (na1)</option>
+          <option value="euw1">EUW (euw1)</option>
+          <option value="eun1">EUNE (eun1)</option>
+          <option value="tr1">TR (tr1)</option>
+          <option value="ru">RU (ru)</option>
+          <option value="kr">KR (kr)</option>
+          <option value="jp1">JP (jp1)</option>
+          <option value="oc1">OCE (oc1)</option>
+          <option value="ph2">PH (ph2)</option>
+          <option value="sg2">SG (sg2)</option>
+          <option value="th2">TH (th2)</option>
+          <option value="tw2">TW (tw2)</option>
+          <option value="vn2">VN (vn2)</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Flex recientes por jugador</span>
+        <input type="number" id="inpCount" min="20" max="100" step="10" value="60" />
+      </label>
+      <label class="field">
+        <span>Mínimo de jugadores del grupo</span>
+        <select id="inpMin">
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5" selected>5</option>
+          <option value="6">6</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="setup-foot">
+      <div class="hint" id="budgetHint"></div>
+      <div class="setup-btns">
+        <button class="btn" id="btnLoad">Analizar partidas</button>
+      </div>
+    </div>
+
+    <div class="key-help">
+      <div><strong>Dónde está la llave:</strong> entra a developer.riotgames.com, inicia sesión y copia el texto de <em>Development API Key</em>.</div>
+      <div><strong>Límite:</strong> una llave de desarrollo deja unas 100 lecturas cada 2 minutos. Con 6 jugadores, 60 partidas puede tardar 2 o 3 minutos. Si se corta, vuelve a darle al botón: lo ya leído queda guardado.</div>
+    </div>
+  </section>
+
+  <!-- ============ STATUS ============ -->
+  <section class="card status hidden" id="statusPanel">
+    <div class="status-top">
+      <div class="status-text" id="statusText">Listo.</div>
+      <div class="status-pct" id="statusPct">0%</div>
+    </div>
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="log" id="logBox"></div>
+  </section>
+
+  <!-- ============ PLAYER STRIP ============ -->
+  <section class="strip hidden" id="playerStrip"></section>
+
+  <!-- ============ EMPTY ============ -->
+  <section class="card empty" id="emptyState">
+    <h2>Aún no hay partidas cargadas</h2>
+    <p class="muted">Conecta tu llave de Riot para leer las partidas Flex del grupo, o mira un ejemplo con datos de prueba para ver cómo queda todo.</p>
+    <div class="empty-btns">
+      <button class="btn" id="btnConfig2">Conectar datos</button>
+      <button class="btn ghost" id="btnDemo2">Ver ejemplo</button>
+    </div>
+  </section>
+
+  <!-- ============ DASHBOARD ============ -->
+  <div id="dashboard" class="hidden">
+
+    <section class="view" id="view-summary">
+      <div class="section-head">
+        <h2>Resumen del grupo</h2>
+        <p class="muted" id="summarySub"></p>
+      </div>
+      <div class="kpis" id="kpis"></div>
+
+      <div class="split">
+        <div class="card pad">
+          <div class="card-head">
+            <h3>Camino a Master en Flex</h3>
+            <span class="chip muted">LP que falta a cada uno</span>
+          </div>
+          <div class="lp-list" id="lpList"></div>
+        </div>
+        <div class="card pad">
+          <div class="card-head">
+            <h3>Duos del grupo</h3>
+            <span class="chip muted">winrate por pareja</span>
+          </div>
+          <div class="duos" id="duoList"></div>
+        </div>
+      </div>
+
+      <div class="card pad">
+        <div class="card-head">
+          <h3>Objetivos y datos de partida</h3>
+          <span class="chip muted">promedio por partida</span>
+        </div>
+        <div class="mini-grid" id="objectiveGrid"></div>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-players">
+      <div class="section-head">
+        <h2>Estadísticas por jugador</h2>
+        <p class="muted">Solo partidas en las que hay al menos 5 del grupo.</p>
+      </div>
+      <div class="player-grid" id="playerGrid"></div>
+    </section>
+
+    <section class="view hidden" id="view-champs">
+      <div class="section-head">
+        <h2>Campeones</h2>
+        <p class="muted">Mejores y peores campeones, con detalle completo.</p>
+      </div>
+      <div class="toolbar">
+        <label class="field small">
+          <span>Jugador</span>
+          <select id="champPlayer"></select>
+        </label>
+        <label class="field small">
+          <span>Buscar campeón</span>
+          <input type="search" id="champSearch" placeholder="ej. Ahri" />
+        </label>
+        <label class="field small">
+          <span>Ordenar por</span>
+          <select id="champSort">
+            <option value="games">Partidas</option>
+            <option value="wr">Winrate</option>
+            <option value="kda">KDA</option>
+            <option value="dpm">Daño/min</option>
+            <option value="gpm">Oro/min</option>
+            <option value="cs">CS/min</option>
+          </select>
+        </label>
+      </div>
+      <div class="split">
+        <div class="card pad">
+          <div class="card-head"><h3>Mejores campeones</h3><span class="chip muted">mín. 2 partidas</span></div>
+          <div class="rank-list good" id="bestChamps"></div>
+        </div>
+        <div class="card pad">
+          <div class="card-head"><h3>Peores campeones</h3><span class="chip muted">mín. 2 partidas</span></div>
+          <div class="rank-list bad" id="worstChamps"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="tbl" id="champTable"></table>
+        </div>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-matchups">
+      <div class="section-head">
+        <h2>Enfrentamientos</h2>
+        <p class="muted">Winrate contra cada campeón rival y duelos por línea.</p>
+      </div>
+      <div class="split">
+        <div class="card">
+          <div class="card-head pad-head"><h3>Winrate contra campeones (rival de línea)</h3></div>
+          <div class="table-wrap tall">
+            <table class="tbl" id="vsLaneTable"></table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head pad-head"><h3>Winrate contra campeones (equipo enemigo)</h3></div>
+          <div class="table-wrap tall">
+            <table class="tbl" id="vsEnemyTable"></table>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head pad-head"><h3>Duelos campeón vs campeón</h3><span class="chip muted">mín. 2 partidas</span></div>
+        <div class="table-wrap tall">
+          <table class="tbl" id="pairTable"></table>
+        </div>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-matches">
+      <div class="section-head">
+        <h2>Partidas</h2>
+        <p class="muted" id="matchesSub"></p>
+      </div>
+      <div class="matches" id="matchList"></div>
+    </section>
+
+  </div>
+
+  <footer class="foot">
+    <span>Datos: Riot Games API · cola Ranked Flex (440) · sin posición en cola no cuenta como Flex</span>
+  </footer>
+</main>
+
+<script src="config.js"></script>
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
